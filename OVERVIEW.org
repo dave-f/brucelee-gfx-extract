@@ -1,0 +1,157 @@
+#+TITLE: Bruce Lee (BBC Micro): where things stand
+#+DATE: 30 December 2026
+#+STARTUP: showall inlineimages
+
+* The short version
+
+- All 12 screens are decoded and can be rendered.
+- There is now source for the game, =bruce1.6502=, which assembles to a file
+  identical to the original =BRUCE1=.
+- Code and data can be moved about in it, with a few limits (see below).
+- The way is clear for the NuLA version, the Ninja and the missing chambers.
+  Memory is the thing in the way, so sideways RAM comes next.
+
+* The screens
+
+[[file:levels.png]]
+
+Screens 0-11, left to right then top to bottom. Screen 0 has been compared with
+the running game and matches. The others haven't been compared by eye.
+
+A screen isn't stored as a map. It's a list of drawing commands: a tile, where
+to put it, and optionally how many times to repeat it across or down. All 12
+layouts take 1,332 bytes.
+
+Two oddities are worth knowing before touching the graphics:
+
+- *Two tiles can share the same bytes.* Tiles are 4 bits per byte, so the brick
+  is the low half of the hippo's data.
+- *The palette holds game state.* Collecting the right lanterns turns a colour
+  black, which hides the tiles drawn in it. The collision code then checks the
+  palette entry to see if you can walk through. Colours 9-15 are used for this
+  and for the waterfall and smoke, so they aren't free for NuLA artwork.
+
+* What's missing from the original
+
+The original has 20 chambers and this has 12. Compared by eye with the map on
+[[https://www.c64-wiki.com/wiki/Bruce_Lee][C64-Wiki]], these have no match:
+
+1. The fourth mountain room
+2. The room right of the pit, with a row of five lanterns
+3. The room marked A, with fires on two floors
+4. The hub with doors 1, 2 and 3
+5. The three rooms behind those doors (so seven rooms in all)
+
+The map seems to show only 19 rooms, so the eighth is still a mystery.
+
+There's no Ninja either, although the loader's instructions describe one. The
+game has one enemy, with one set of frames, and nothing suggests there was ever
+another: no spare graphics, no unused code and no points for knocking one out.
+The instructions were probably adapted from the original game's. They list 450
+points for knocking out Yamo, which this version doesn't give either.
+
+* The disassembly
+
+| File          | What it is                                                   |
+|---------------+--------------------------------------------------------------|
+| =ctl.txt=     | Input to bbc-disgo: code, data, tables and label names       |
+| =disasm.txt=  | The commented listing. *Edit comments here*                  |
+| =bruce1.6502= | Source for baron. Generated, so gets overwritten for now     |
+| =check.sh=    | Assembles the source and compares it with the original       |
+
+To regenerate it after changing =ctl.txt= or a comment:
+
+#+begin_src sh
+bbc-disgo -column 32 -source bruce1.6502 ctl.txt
+./check.sh
+#+end_src
+
+Once real changes to the game start, =bruce1.6502= should be copied or stop
+being generated, or they'll be lost.
+
+** Changes to bbc-disgo
+
+- =-source <file>= writes source which can be reassembled. It's for baron by
+  default, or beebasm with =-asm beebasm=.
+- =label= names an address.
+- =words= marks a table of addresses.
+- =reloc= is for code which moves itself before it runs.
+- =split= names an address which is loaded in two halves.
+- =cpu 6502= stops data being shown as 65C02 instructions.
+- =entry= finds the code by following it from an address, and treats the rest as
+  data. =entries= does the same for a table of addresses.
+
+=entry= can't see code which is only reached through the operating system, such
+as an event handler, or tell where an indirect jump goes. It lists the indirect
+jumps, but anything reached through the operating system has to be spotted by
+eye, so it's worth skimming what's left as data.
+
+Bruce's =ctl.txt= doesn't use =entry= yet. Trying it on a copy found the same
+code, apart from 17 bytes which are never used.
+
+** The other games
+
+Pantry Antics (=antics-disasm=) and Pharaoh's Curse (=curse-nula=) now use
+=entry= too. About 3,500 bytes of data in the first and 1,700 in the second are
+no longer shown as instructions, and a routine at =&3192= in Curse turned out to
+have been marked as data. Both also reassemble to identical files, but neither
+has had its split addresses found, so their code can't be moved yet.
+
+** How it was tested
+
+- Bruce is byte-identical through both assemblers.
+- 60 files of random bytes also survived the round trip through each assembler.
+  A smaller version of this is now one of bbc-disgo's tests. It skips any
+  assembler which isn't installed.
+- To check that nothing still pointed at an old address, junk bytes were put in
+  100-120 places so that everything moved. Those versions were run in step with
+  the original in a small 6502 simulator, checking every memory access. They
+  covered all 12 screens and about 97% of the code.
+- One of them was also booted and played briefly in jsbeeb.
+
+The ending never ran in the simulator, so that part was only checked by reading.
+The simulator itself was a throwaway and isn't in the repo.
+
+* Limits when changing things
+
+- =status_bar= has to stay at =&3780=, as it loads straight into the screen.
+- There are about 150 bytes free, by deleting the leftover text just before it.
+- These pairs share an end marker, so have to stay together:
+  - =lanterns_9= and =enemy_starts_3=
+  - =lanterns_10= and =lanterns_7=
+  - =movers_3= and =movers_none=
+- =enemy_state= has to be followed by =bruce_state=.
+- One branch in the fight code, to =loc_13fa=, is almost out of range.
+
+* What's next
+
+1. [X] Source which reassembles, and can be moved
+2. [ ] Move the graphics and level data into sideways RAM
+3. [ ] Add the Ninja
+4. [ ] Restore the missing chambers
+5. [ ] NuLA artwork
+
+For the Ninja, Bruce and Yamo already share the same movement code. Each has 25
+bytes of state which is copied into zero page for its turn. A Ninja could be a
+third block and a third turn, plus his own frames, start positions, AI and
+collisions. Yamo's frames take 870 bytes, which is why sideways RAM comes first.
+
+Yamo has no chop or lying down frames of his own, and his entries for those use
+Bruce's. He could do with some new ones at the same time.
+
+For bbc-disgo, the next thing is to show label names in the listing.
+
+* Still unknown
+
+- The format of the moving hazard lists (the table at =&2714=)
+- The eighth missing chamber
+- What many of the routines do: they still have names like =sub_0bfa=
+
+* Odds and ends
+
+- The Dropbox =BruceLee.ssd= has one byte changed, so it starts with 0 lives
+  rather than 4. A disc made from the files in =org/= doesn't.
+- =BRUCE1= has scraps of the original source in its gaps, which give the
+  author's own names for some tiles: =wall=, =plug=, =v_wall1= and =shock=.
+
+See =README.md= for the full details of the formats.
