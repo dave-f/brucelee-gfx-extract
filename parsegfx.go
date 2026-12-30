@@ -17,6 +17,9 @@ const totalGraphicsObjects = 58
 const fontWidth = 3
 const fontHeight = 7
 
+// The digits 0-9 are consecutive objects, starting here in the file
+const zeroDigitOffset = 0x3441 - 0x900
+
 // The entire file
 var data []byte
 
@@ -278,6 +281,182 @@ func makeFont(srcImg *image.RGBA, yOffset int) {
 	}
 }
 
+// --- Levels ---
+
+const (
+	totalLevels = 12
+	levelWidth  = 160
+	levelHeight = 256
+	levelGap    = 4
+	levelsWide  = 3
+
+	// BRUCE1 loads at &1900 but moves itself down to &0900, and all of its
+	// pointers refer to the latter, so this converts them to file offsets
+	runtimeBase = 0x0900
+
+	levelTable     = 0x20b0 // 6 bytes per level: layout, lantern list, enemy starts
+	objectTable    = 0x2846 // 5 bytes per object, object 0 is unused
+	pixelTableList = 0x26b4 // pointers to the 8 pixel lookup tables
+	paletteTable   = 0x17e9 // 16 bytes in video ULA format
+
+	tileWaterfall  = 0x0d
+	tileLantern    = 0x11
+	tileSmokebelch = 0x30
+	tileInvisible  = 0xf0 // only written to the collision map
+
+	opRepeatX = 0xf1
+	opRepeatY = 0xf2
+	opEnd     = 0xf3
+
+	transparentColour = 8
+)
+
+func peek(addr int) byte {
+	return data[addr-runtimeBase]
+}
+
+func peekWord(addr int) int {
+	return int(peek(addr)) | int(peek(addr+1))<<8
+}
+
+// A level holds logical colours, as the palette differs per level
+type levelScreen [levelHeight][levelWidth]byte
+
+// Draw a tile with x in bytes (2 pixels) and y in pixels, returning its size in the same units
+func (s *levelScreen) drawTile(tile byte, x, y byte) (w, h byte) {
+	entry := objectTable + int(tile)*5
+	src := peekWord(entry)
+	w, h = peek(entry+2), peek(entry+3)
+	flags := peek(entry + 4)
+	pixelTable := peekWord(pixelTableList + int(flags&0xfe))
+	raw := tile == tileWaterfall || tile == tileSmokebelch
+
+	for col := 0; col < int(w); col++ {
+		// Positions from 160 upwards are off the left hand side
+		px := int(x + byte(col))
+		if px >= 160 {
+			px -= 256
+		}
+		px *= 2
+
+		for row := 0; row < int(h); row++ {
+			b := peek(src)
+			src++
+			if !raw {
+				if flags&1 == 1 {
+					b >>= 4
+				}
+				b = peek(pixelTable + int(b&0xf))
+			}
+			l, r := decodePixel(b)
+			s.plot(px, int(y)+row, l)
+			s.plot(px+1, int(y)+row, r)
+		}
+	}
+	return
+}
+
+func (s *levelScreen) plot(x, y int, colour byte) {
+	if colour != transparentColour && x >= 0 && x < levelWidth && y < levelHeight {
+		s[y][x] = colour
+	}
+}
+
+func decodeLevel(level int) *levelScreen {
+	s := &levelScreen{}
+	ptr := peekWord(levelTable + level*6)
+
+	for peek(ptr) != opEnd {
+		tile, x, y := peek(ptr), peek(ptr+1), peek(ptr+2)
+		op, count := peek(ptr+3), 1
+		if op == opRepeatX || op == opRepeatY {
+			count = int(peek(ptr + 4))
+			ptr += 5
+		} else {
+			ptr += 3
+		}
+
+		for i := 0; i < count && tile != tileInvisible; i++ {
+			w, h := s.drawTile(tile, x, y)
+			if op == opRepeatX {
+				x += w
+			} else if op == opRepeatY {
+				y += h
+			}
+		}
+	}
+
+	// Lanterns are 3 bytes each: collected flag, x, y
+	for ptr = peekWord(levelTable + level*6 + 2); peek(ptr) != 0xff; ptr += 3 {
+		s.drawTile(tileLantern, peek(ptr+1), peek(ptr+2))
+	}
+	return s
+}
+
+// levelPalette gives the physical colours on first entering a level. The game does this
+// in code (via the jump table at &173F), so the values here are transcribed from that.
+// Colours which are animated by the game are frozen at a single step.
+func levelPalette(level int) (palette [16]color.RGBA) {
+	var ula [16]byte
+	for i := range ula {
+		ula[i] = peek(paletteTable + i)
+	}
+	set := func(first int, values ...byte) {
+		copy(ula[first:], values)
+	}
+
+	set(9, 0x96)
+	switch level {
+	case 4, 11:
+		set(10, 0xa7, 0xb0, 0xc0, 0xd6, 0xe6)
+	case 5, 9:
+		set(10, 0xa7, 0xb0, 0xc0)
+	case 6, 8:
+		set(10, 0xa0, 0xb7, 0xc7)
+	case 10:
+		set(10, 0xa7, 0xb0, 0xc0, 0xd3, 0xe6, 0xf0)
+	}
+
+	for i, v := range ula {
+		palette[i] = coloursBBC[(v&7)^7]
+	}
+	return
+}
+
+// renderLevels draws every level into one image, with double width pixels as in MODE 2
+func renderLevels(filename string) error {
+	const cellWidth = levelWidth*2 + levelGap
+	const cellHeight = levelHeight + levelGap
+	rows := (totalLevels + levelsWide - 1) / levelsWide
+	img := image.NewRGBA(image.Rect(0, 0, levelsWide*cellWidth-levelGap, rows*cellHeight-levelGap))
+	for i := range img.Pix {
+		img.Pix[i] = 0xff
+	}
+
+	for level := 0; level < totalLevels; level++ {
+		s := decodeLevel(level)
+		palette := levelPalette(level)
+		left := (level % levelsWide) * cellWidth
+		top := (level / levelsWide) * cellHeight
+		for y := 0; y < levelHeight; y++ {
+			for x := 0; x < levelWidth*2; x++ {
+				img.Set(left+x, top+y, palette[s[y][x/2]])
+			}
+		}
+	}
+
+	f, err := os.Create(filename)
+	if err != nil {
+		return err
+	}
+	if err := png.Encode(f, img); err != nil {
+		f.Close()
+		return err
+	}
+	fmt.Println("Rendered", totalLevels, "levels to", filename)
+	return f.Close()
+}
+
 func main() {
 
 	if len(os.Args) != 3 {
@@ -327,7 +506,7 @@ func main() {
 
 	fmt.Println("Total objects", len(visualObjects))
 
-	sort.Sort(visualObjects)
+	sort.Stable(visualObjects)
 
 	calcImageHeight := 0
 
@@ -368,7 +547,14 @@ func main() {
 	}
 
 	// This lets us build our 0-9 characters..
-	makeFont(img, 384)
+	fontY := 0
+	for _, o := range visualObjects {
+		if o.fileOffset == zeroDigitOffset {
+			break
+		}
+		fontY += int(o.heightInRows)
+	}
+	makeFont(img, fontY)
 
 	// ..so we can draw an ID every 5 objects
 	renderY = 0
@@ -390,6 +576,12 @@ func main() {
 	pngFile, _ := os.Create("image.png")
 	png.Encode(pngFile, img)
 	defer pngFile.Close()
+
+	// Render the levels to their own image
+	if err := renderLevels("levels.png"); err != nil {
+		fmt.Println(err)
+		return
+	}
 
 	// For object 34, and probably more, the first one is used as a "disappearing" tile, in that the physical colour
 	// can be changed from 9 to 0, so the tile can easily be made to disappear
