@@ -20,8 +20,14 @@ Run `go run parsegfx.go` from this directory. It reads `org/BRUCE1` and writes:
 Comments belong in `disasm.txt` and are copied to `bruce1.6502`, which is overwritten each time.
 `check.sh` assembles it and checks that the result is identical to `org/BRUCE1`.
 
-The code can't be moved around yet, as some addresses are loaded in two halves (such as the object
-table in `draw_object`) and are still plain numbers.
+Code and data can be added or moved, with a few limits:
+
+- `status_bar` is loaded straight into the top line of the screen, so has to stay at `&3780`. The
+  leftover source code before it can be deleted to make room, which gives about 150 bytes.
+- Some lists have no end marker of their own and use the `&FF` which follows. These have to be kept
+  together: `lanterns_9` and `enemy_starts_3`, `lanterns_10` and `lanterns_7`, and `movers_3` and
+  `movers_none`.
+- `enemy_state` has to be followed by `bruce_state`.
 
 ## Addresses
 
@@ -72,6 +78,9 @@ The enemy start positions begin with a mask, which is ANDed with a random number
 4 byte entries that follow (`x`, `y`, and two bytes copied to `&86` and `&87`). Screens 3, 7 and 9-11
 have no enemy, so they point at an `&FF` byte instead.
 
+The table at `&2714` has the address of each screen's list of moving hazards. The format of these
+hasn't been worked out.
+
 ### Collision
 
 Drawing a tile also writes its number to a map at `&400`, which is 20 cells wide with each cell being
@@ -95,7 +104,8 @@ this, with each level as it is before any lanterns are collected.
 
 ## Leftover source code
 
-The end of `BRUCE1`, from file offset `&2DE0`, has fragments of the original assembler source which
-were still in memory when the file was saved. They include parts of the layouts for screens 6 and 8,
+Some gaps in `BRUCE1` have fragments of the original assembler source, which were still in memory when
+the file was saved. The largest are just before the status bar (file offset `&2DE2`) and among the
+startup code at the end (`&3158` and `&3358`). They include parts of the layouts for screens 6 and 8,
 and give the original names of some tiles: `wall` (`&01`), `plug` (`&22`), `v_wall1` (`&28`) and
 `shock` (`&30`).

@@ -13,11 +13,32 @@ reloc 0x4a00,0x100,0x0386
 # Tables of addresses
 words 0x1c13,8
 words 0x26a0,20,5
+words 0x25a5,1
+words 0x25be,1
 words 0x273f,12
 words 0x2960,12
+words 0x2fab,1
 words 0x30b0,36
+words 0x3714,12
 words 0x36b4,8
 words 0x3846,59,5
+
+# Addresses loaded in two halves
+split 0x1bc3,0x1bc5
+split 0x1ddb,0x1ddd
+split 0x2105,0x2107
+split 0x210c,0x210e
+split 0x2113,0x2115
+split 0x212d,0x212f
+split 0x2363,0x2367
+split 0x236b,0x2370
+split 0x23b6,0x23b8
+split 0x29c9,0x29cb
+split 0x2c3c,0x2c40
+split 0x2f7e,0x2f82,1
+split 0x2fc1,0x2fc7
+split 0x4b94,0x4b99
+split 0x4bd6,0x4bd8
 
 # Data
 data 0x1de2,8
@@ -34,7 +55,7 @@ data 0x2bd9,12
 data 0x2d0b,11
 data 0x2d9a,48
 data 0x2f97,23
-# Levels, pixel tables, objects, sprites and tiles, then leftover source text
+# Levels, pixel tables, objects, sprites and tiles, leftover source text, then the status bar
 data 0x30b0,0x1950
 data 0x4a58,0x128
 data 0x4be0,29
@@ -92,6 +113,17 @@ label 0x1d9a bruce_starts
 label 0x20b0 level_table
 label 0x26b4 pixel_table_list
 label 0x2846 object_table
+# Loaded straight into the top line of the screen, so this has to stay at this address
+label 0x3780 status_bar
+
+label 0x0de2 footstep_sound
+label 0x13fb hit_sound
+label 0x1d0b layout_5_open
+label 0x1f97 bruce_initial_state
+label 0x2714 mover_table
+label 0x281d finished_tune
+label 0x2839 death_tune
+label 0x4bee sound_envelope
 
 # Levels
 label 0x20f8 layout_0
@@ -126,3 +158,11 @@ label 0x22e8 enemy_starts_4
 label 0x2385 enemy_starts_5
 label 0x2401 enemy_starts_6
 label 0x2486 enemy_starts_8
+label 0x273e movers_none
+label 0x272c movers_3
+label 0x273f movers_4
+label 0x2752 movers_7
+label 0x2777 movers_8
+label 0x277e movers_9
+label 0x278b movers_10
+label 0x269b movers_11

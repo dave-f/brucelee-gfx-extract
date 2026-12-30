@@ -480,8 +480,8 @@ SECTION Moved_0900, org = &0900
 
 .loc_0bc1
     STX &22
-    LDX #&39
-    LDY #&28
+    LDX #LO(death_tune)
+    LDY #HI(death_tune)
     JSR play_tune
     LDA lives
     BEQ loc_0bd1
@@ -834,9 +834,11 @@ SECTION Moved_0900, org = &0900
     LDA #&06                            ; Reset footstep sound delay...
     STA footstep_delay                  ; ... stored at &34
     LDA #&07
-    LDX #&E2
-    LDY #&0D                            ; And play a sound via OSWORD...
+    LDX #LO(footstep_sound)
+    LDY #HI(footstep_sound)             ; And play a sound via OSWORD...
     JMP osword                          ; ... block at &DE2, which follows..
+
+.footstep_sound
     EQUB &12, &00, &11, &00, &F1, &FF, &00
     EQUB &00                            ; 8 bytes of sound data ends here
 
@@ -1333,18 +1335,18 @@ SECTION Moved_0900, org = &0900
     JMP save_enemy
 
 .load_bruce
-    LDX #&AA                            ; X/Y = &15AA
-    LDY #&15
+    LDX #LO(bruce_state)                ; X/Y = &15AA
+    LDY #HI(bruce_state)
     JMP loc_1117                        ; Skip straight to &2117
 
 .save_bruce
-    LDX #&AA                            ; This is JMP/JSR into from a variety of places
-    LDY #&15
+    LDX #LO(bruce_state)                ; This is JMP/JSR into from a variety of places
+    LDY #HI(bruce_state)
     JMP loc_1131
 
 .load_enemy
-    LDX #&91
-    LDY #&15
+    LDX #LO(enemy_state)
+    LDY #HI(enemy_state)
 
 .loc_1117
     STX &7B
@@ -1363,8 +1365,8 @@ SECTION Moved_0900, org = &0900
     RTS
 
 .save_enemy
-    LDX #&91
-    LDY #&15
+    LDX #LO(enemy_state)
+    LDY #HI(enemy_state)
 
 .loc_1131
     STX &7D                             ; Begin drawing level?
@@ -1741,13 +1743,13 @@ SECTION Moved_0900, org = &0900
 
 .loc_1361
     STY &14
-    LDA #&AA
+    LDA #LO(bruce_state)
     STA &7B,X
-    LDA #&15
+    LDA #HI(bruce_state)
     STA &7C,X
-    LDA #&91
+    LDA #LO(enemy_state)
     STA &7B,Y
-    LDA #&15
+    LDA #HI(enemy_state)
     STA &7C,Y
     LDY #&09
     LDA (&7B),Y
@@ -1787,8 +1789,8 @@ SECTION Moved_0900, org = &0900
     LDA &35
     BEQ loc_13bd
     LDA #&07
-    LDX #&FB
-    LDY #&13
+    LDX #LO(hit_sound)
+    LDY #HI(hit_sound)
     JSR osword
 
 .loc_13bd
@@ -1830,6 +1832,8 @@ SECTION Moved_0900, org = &0900
 
 .loc_13fa
     RTS
+
+.hit_sound
     EQUB &11, &00, &01, &00, &0A, &00, &01, &00
 
 .loc_1403
@@ -2096,7 +2100,8 @@ SECTION Moved_0900, org = &0900
 .data_1592
     EQUB &46, &00, &80, &05, &1A, &00, &80, &00
     EQUB &06, &00, &00, &00, &00, &00, &00, &00
-    EQUB &00, &00, &FE, &A0, &16
+    EQUB &00, &00, &FE
+    EQUW sprite_table
 
 .data_15a7
     EQUB &00, &40
@@ -2112,7 +2117,9 @@ SECTION Moved_0900, org = &0900
 
 .data_15b3
     EQUB &00, &00, &00, &00, &00, &00, &00, &00
-    EQUB &00, &01, &05, &D2, &16, &00, &80, &06
+    EQUB &00, &01, &05
+    EQUW data_16d2
+    EQUB &00, &80, &06
 
 .sub_15c3
     LDA #&FF
@@ -2273,6 +2280,8 @@ SECTION Moved_0900, org = &0900
     EQUB &05, &1A, &9C
     EQUW data_30d7
     EQUB &08, &0E, &7E
+
+.data_16d2
     EQUW data_29ef
     EQUB &05, &1A, &9C
     EQUW data_2a71
@@ -2772,8 +2781,8 @@ SECTION Moved_0900, org = &0900
     LDA (&7D),Y
     BPL loc_19b2
     CLI
-    LDX #&1D
-    LDY #&28
+    LDX #LO(finished_tune)
+    LDY #HI(finished_tune)
     JSR play_tune
     JSR sub_15cb
     JSR sub_1f7e
@@ -3150,9 +3159,9 @@ SECTION Moved_0900, org = &0900
     BNE loc_1c47                        ; If not ...
     LDA &11
     BEQ loc_1c47                        ; (some sort of flag)
-    LDA #&0B
+    LDA #LO(layout_5_open)
     STA &0F
-    LDA #&1D
+    LDA #HI(layout_5_open)
     STA &10
     JSR draw_layout
 
@@ -3278,6 +3287,8 @@ SECTION Moved_0900, org = &0900
 
 .loc_1d0a
     RTS
+
+.layout_5_open
     EQUB &03, &34, &20, &F2, &0B, &2E, &41, &20
     EQUB &F1, &02, &F3
 
@@ -3396,9 +3407,9 @@ SECTION Moved_0900, org = &0900
     LDA current_screen
     ASL A
     TAX
-    LDA data_2714,X
+    LDA mover_table,X
     STA &23
-    LDA data_2715,X
+    LDA mover_table+1,X
     STA &24
     LDA #&00
     TAY
@@ -3675,9 +3686,9 @@ SECTION Moved_0900, org = &0900
     JSR sub_1ace
 
 .sub_1f7e
-    LDA #&96
+    LDA #LO(bruce_initial_state-1)
     STA &7B
-    LDA #&1F
+    LDA #HI(bruce_initial_state-1)
     STA &7C
     LDY #&17
 
@@ -3690,9 +3701,13 @@ SECTION Moved_0900, org = &0900
     STY &11
     STY current_screen
     RTS
+
+.bruce_initial_state
     EQUB &08, &46, &00, &80, &05, &1A, &01, &80
     EQUB &00, &00, &00, &00, &00, &00, &00, &00
-    EQUB &00, &00, &01, &05, &D2, &16, &00
+    EQUB &00, &00, &01, &05
+    EQUW data_16d2
+    EQUB &00
 
 .draw_object
     STA &7B                             ; *** Draw object function ***
@@ -3707,10 +3722,10 @@ SECTION Moved_0900, org = &0900
     ADC #&00
     STA &7C
     LDA &7B
-    ADC #&46
+    ADC #LO(object_table)
     STA &7B
     LDA &7C
-    ADC #&28                            ; Base table at &2846 (&3846 in this disassembly)
+    ADC #HI(object_table)               ; Base table at &2846 (&3846 in this disassembly)
     STA &7C
     LDA (&7B),Y                         ; Get byte 1
     INY
@@ -4161,10 +4176,13 @@ SECTION Moved_0900, org = &0900
     EQUB &00, &44, &BC, &FF
 
 .lanterns_11
-    EQUB &00, &14, &BA, &00, &1C, &B2, &FF, &1B
-    EQUB &55, &03, &70, &FF, &32, &09, &36, &3F
-    EQUB &B5, &FF, &33, &19, &21, &30, &CD, &01
-    EQUB &33, &2E, &01, &1A, &E5, &FF, &33, &FF
+    EQUB &00, &14, &BA, &00, &1C, &B2, &FF
+
+.movers_11
+    EQUB &1B, &55, &03, &70, &FF, &32, &09, &36
+    EQUB &3F, &B5, &FF, &33, &19, &21, &30, &CD
+    EQUB &01, &33, &2E, &01, &1A, &E5, &FF, &33
+    EQUB &FF
 
 .pixel_table_list
     EQUW data_26c4                      ; &26C4 Table 0 - 16 bytes
@@ -4205,27 +4223,51 @@ SECTION Moved_0900, org = &0900
     EQUB &00, &54, &A8, &FC, &55, &40, &FD, &E8; &3704 &00 &54 &A8 &FC
     EQUB &AA, &FE, &80, &D4, &FF, &EA, &D5, &C0
 
-.data_2714
-    EQUB &3E
+.mover_table
+    EQUW movers_none
+    EQUW movers_none
+    EQUW movers_none
+    EQUW movers_3
+    EQUW movers_4
+    EQUW movers_none
+    EQUW movers_none
+    EQUW movers_7
+    EQUW movers_8
+    EQUW movers_9
+    EQUW movers_10
+    EQUW movers_11
 
-.data_2715
-    EQUB &27, &3E, &27, &3E, &27, &2C, &27, &3F
-    EQUB &27, &3E, &27, &3E, &27, &52, &27, &77
-    EQUB &27, &7E, &27, &8B, &27, &9B, &26, &2D
-    EQUB &01, &0A, &75, &01, &33, &47, &6E, &03
-    EQUB &3C, &01, &31, &48, &A0, &00, &98, &FF
-    EQUB &32, &FF, &07, &1E, &03, &DC, &01, &31
-    EQUB &0A, &19, &1B, &8C, &01, &31, &0A, &19
-    EQUB &3F, &8C, &01, &31, &FF, &1A, &01, &0C
-    EQUB &5D, &01, &33, &1A, &01, &25, &5D, &FF
-    EQUB &33, &1A, &01, &25, &A5, &01, &33, &1A
-    EQUB &01, &0C, &A5, &FF, &33, &1D, &01, &05
-    EQUB &ED, &01, &33, &1D, &01, &23, &ED, &FF
-    EQUB &33, &FF, &33, &01, &0E, &DD
+.movers_3
+    EQUB &2D, &01, &0A, &75, &01, &33, &47, &6E
+    EQUB &03, &3C, &01, &31, &48, &A0, &00, &98
+    EQUB &FF, &32
+
+.movers_none
+    EQUB &FF
+
+.movers_4
+    EQUB &07, &1E, &03, &DC, &01, &31, &0A, &19
+    EQUB &1B, &8C, &01, &31, &0A, &19, &3F, &8C
+    EQUB &01, &31, &FF
+
+.movers_7
+    EQUB &1A, &01, &0C, &5D, &01, &33, &1A, &01
+    EQUB &25, &5D, &FF, &33, &1A, &01, &25, &A5
+    EQUB &01, &33, &1A, &01, &0C, &A5, &FF, &33
+    EQUB &1D, &01, &05, &ED, &01, &33, &1D, &01
+    EQUB &23, &ED, &FF, &33, &FF
+
+.movers_8
+    EQUB &33, &01, &0E, &DD
 
 .data_277b
-    EQUB &01, &33, &FF, &0E, &19, &0B, &62, &01
-    EQUB &31, &0E, &19, &32, &62, &FF, &32, &FF
+    EQUB &01, &33, &FF
+
+.movers_9
+    EQUB &0E, &19, &0B, &62, &01, &31, &0E, &19
+    EQUB &32, &62, &FF, &32, &FF
+
+.movers_10
     EQUB &29, &01, &0A, &ED
 
 .data_278f
@@ -4249,12 +4291,17 @@ SECTION Moved_0900, org = &0900
     EQUB &14, &80, &F1, &0E, &25, &40, &80, &F1
     EQUB &02, &24, &00, &F0, &F1, &14, &0B, &04
     EQUB &80, &0A, &04, &88, &F2, &08, &28, &14
-    EQUB &B2, &28, &1C, &AA, &F3, &61, &4D, &02
+    EQUB &B2, &28, &1C, &AA, &F3
+
+.finished_tune
     EQUB &61, &4D, &02, &61, &4D, &02, &61, &4D
-    EQUB &03, &59, &45, &05, &59, &45, &05, &4D
-    EQUB &39, &05, &4D, &39, &05, &59, &45, &05
-    EQUB &FF, &75, &35, &04, &6D, &31, &04, &65
-    EQUB &29, &04, &61, &21, &09, &FF
+    EQUB &02, &61, &4D, &03, &59, &45, &05, &59
+    EQUB &45, &05, &4D, &39, &05, &4D, &39, &05
+    EQUB &59, &45, &05, &FF
+
+.death_tune
+    EQUB &75, &35, &04, &6D, &31, &04, &65, &29
+    EQUB &04, &61, &21, &09, &FF
 
 .object_table
     EQUW &00                            ; Brick /Blue girder /red girder? / more girder / white girder?
@@ -4965,6 +5012,8 @@ SECTION Moved_0900, org = &0900
     EQUB &20, &0D, &1F, &90, &1A, &2E, &73, &63
     EQUB &72, &65, &65, &6E, &36, &5F, &6C, &61
     EQUB &6E, &74, &65, &72, &6E, &5F, &74, &61
+
+.status_bar
     EQUB &15, &3F, &15, &15, &15, &15, &3F, &00
     EQUB &00, &00, &00, &00, &00, &00, &2A, &00
     EQUB &2A, &2A, &2A, &2A, &2A, &2A, &15, &00
@@ -5158,9 +5207,9 @@ ENDSECTION
     LDY #&00
     JSR osbyte                          ; *FX200,2
     SEI
-    LDA #&C8
+    LDA #LO(event_handler)
     STA &0220
-    LDA #&1B
+    LDA #HI(event_handler)
     STA &0221                           ; Set user vector to 1BC8...
     CLI
     LDA #&0E
@@ -5191,16 +5240,18 @@ ENDSECTION
     LDA #&F1
     STA &35
     LDA #&08
-    LDX #&EE
-    LDY #&4B
+    LDX #LO(sound_envelope)
+    LDY #HI(sound_envelope)
     JSR osword                          ; OSWORD 8 - Define sound envelope
     JMP loc_0900
 
 .data_4be0
     EQUB &7F, &50, &62, &28, &26, &00, &1D, &21
-    EQUB &01, &07, &00, &08, &06, &F0, &01, &00
-    EQUB &00, &00, &00, &00, &00, &00, &7E, &82
-    EQUB &00, &00, &7E, &00, &00
+    EQUB &01, &07, &00, &08, &06, &F0
+
+.sound_envelope
+    EQUB &01, &00, &00, &00, &00, &00, &00, &00
+    EQUB &7E, &82, &00, &00, &7E, &00, &00
 
 .relocate
     LDY #&00                            ; Moves data down in memory
