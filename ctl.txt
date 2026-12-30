@@ -1,9 +1,128 @@
+# Control file for bbc-disgo.  Addresses for data and words are where BRUCE1 loads (&1900);
+# those for labels are where the code runs, after it has moved itself.
 load org/BRUCE1
 base 0x1900
-data 0x26e4,32
-data 0x36c4,16
-data 0x36d4,16
-data 0x36e4,16
-data 0x4d7f,1
+exec 0x4d80
+cpu 6502
 save disasm.txt
 
+# address, length, where it moves to
+reloc 0x1900,0x3100,0x0900
+reloc 0x4a00,0x100,0x0386
+
+# Tables of addresses
+words 0x1c13,8
+words 0x26a0,20,5
+words 0x273f,12
+words 0x2960,12
+words 0x30b0,36
+words 0x36b4,8
+words 0x3846,59,5
+
+# Data
+data 0x1de2,8
+data 0x1ea7,7
+# Leftover source text
+data 0x2046,19
+data 0x2347,16
+data 0x23fb,8
+data 0x2591,50
+data 0x26a0,100
+data 0x27e9,16
+data 0x2867,6
+data 0x2bd9,12
+data 0x2d0b,11
+data 0x2d9a,48
+data 0x2f97,23
+# Levels, pixel tables, objects, sprites and tiles, then leftover source text
+data 0x30b0,0x1950
+data 0x4a58,0x128
+data 0x4be0,29
+data 0x4c58,0x128
+
+# MOS
+label 0xffe3 osasci
+label 0xffee oswrch
+label 0xfff1 osword
+label 0xfff4 osbyte
+
+# Zero page
+label 0x13 current_screen
+label 0x1b lives
+label 0x34 footstep_delay
+
+# Code
+label 0x0386 play_tune
+label 0x0beb check_key
+label 0x1105 load_bruce
+label 0x110c save_bruce
+label 0x1113 load_enemy
+label 0x112d save_enemy
+label 0x1141 draw_masked
+label 0x116b draw_raw
+label 0x1516 spawn_enemy
+label 0x157f random
+label 0x15fd get_map_address
+label 0x162e get_screen_address
+label 0x1704 clear_screen
+label 0x172d set_screen_palette
+label 0x17f9 animate_palette
+label 0x186d get_lantern_list
+label 0x1883 draw_lanterns
+label 0x194b check_lanterns
+label 0x1bc8 event_handler
+label 0x1c67 draw_layout
+label 0x1d16 write_map
+label 0x1f3d demo_mode
+label 0x1fae draw_object
+label 0x2007 check_map
+label 0x4bfd relocate
+label 0x4d80 entry
+
+# Data
+label 0x0400 collision_map
+label 0x0c13 state_table
+label 0x1591 enemy_state
+label 0x15aa bruce_state
+label 0x16a0 sprite_table
+label 0x173f palette_routines
+label 0x17e9 palette
+label 0x1960 lantern_routines
+label 0x1d9a bruce_starts
+label 0x20b0 level_table
+label 0x26b4 pixel_table_list
+label 0x2846 object_table
+
+# Levels
+label 0x20f8 layout_0
+label 0x215e layout_1
+label 0x21c6 layout_2
+label 0x2616 layout_3
+label 0x2262 layout_4
+label 0x22ed layout_5
+label 0x238a layout_6
+label 0x25e8 layout_7
+label 0x2406 layout_8
+label 0x248b layout_9
+label 0x2529 layout_10
+label 0x2798 layout_11
+label 0x2145 lanterns_0
+label 0x21a6 lanterns_1
+label 0x2246 lanterns_2
+label 0x2690 lanterns_3
+label 0x22e1 lanterns_4
+label 0x2366 lanterns_5
+label 0x23ee lanterns_6
+label 0x25e7 lanterns_7
+label 0x2461 lanterns_8
+label 0x251c lanterns_9
+label 0x25d8 lanterns_10
+label 0x2694 lanterns_11
+label 0x2155 enemy_starts_0
+label 0x21b9 enemy_starts_1
+label 0x2241 enemy_starts_2
+label 0x2528 enemy_starts_3
+label 0x22e8 enemy_starts_4
+label 0x2385 enemy_starts_5
+label 0x2401 enemy_starts_6
+label 0x2486 enemy_starts_8
